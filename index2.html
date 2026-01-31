@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Experiment 1.2.2 - Dynamic Product Filter</title>
+
+    <style>
+        :root {
+            --bg: #f5f5f5;
+            --panel: #ffffff;
+            --text: #111;
+            --muted: #666;
+            --border: #cccccc;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+        .nav {
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .nav .title {
+            font-weight: bold;
+        }
+        .nav .links {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            background: transparent;
+            cursor: pointer;
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--text);
+            display: inline-block;
+        }
+        .btn:hover {
+            border-color: #999;
+        }
+        .wrap {
+            display: flex;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+        .box {
+            width: min(900px, 100%);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+        h2 {
+            margin: 0 0 6px;
+        }
+        .sub {
+            margin: 0 0 14px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        select {
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: white;
+            min-width: 240px;
+        }
+        .hint {
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        @media (max-width: 700px) {
+            .grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 450px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .card {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            background: var(--panel);
+            transition: transform 0.18s ease, opacity 0.18s ease;
+        }
+        .name {
+            font-weight: bold;
+            margin: 0 0 6px;
+        }
+        .meta {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .price {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        .fade-in {
+            opacity: 0;
+            transform: scale(0.98);
+            animation: pop 0.18s ease forwards;
+        }
+        @keyframes pop {
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="nav">
+        <div class="title">Merged Experiments</div>
+        <div class="links">
+            <a class="btn" href="index.html">Go to Experiment 1.2.1</a>
+            <a class="btn" href="index2.html">Experiment 1.2.2</a>
+        </div>
+    </div>
+    <div class="wrap">
+        <div class="box">
+            <h2>Experiment 1.2.2: Dynamic Product Filter</h2>
+            <p class="sub">Use the dropdown to filter by category or sort by price/rating/name.</p>
+            <div class="controls">
+                <select id="filterSort">
+                    <option value="all">All Products</option>
+                    <option value="electronics">Category: Electronics</option>
+                    <option value="fashion">Category: Fashion</option>
+                    <option value="books">Category: Books</option>
+                    <option value="priceLow">Sort: Price Low → High</option>
+                    <option value="priceHigh">Sort: Price High → Low</option>
+                    <option value="ratingHigh">Sort: Rating High → Low</option>
+                    <option value="nameAZ">Sort: Name A → Z</option>
+                </select>
+                <span class="hint" id="countText">Showing 0 products</span>
+            </div>
+            <div class="grid" id="grid"></div>
+        </div>
+    </div>
+
+    <script>
+        const products = [
+            { name: "Wireless Mouse", category: "electronics", price: 799, rating: 4.3 },
+            { name: "Bluetooth Headphones", category: "electronics", price: 1999, rating: 4.6 },
+            { name: "Smartwatch", category: "electronics", price: 2499, rating: 4.2 },
+            { name: "T-Shirt", category: "fashion", price: 499, rating: 4.1 },
+            { name: "Sneakers", category: "fashion", price: 1599, rating: 4.4 },
+            { name: "Backpack", category: "fashion", price: 999, rating: 4.0 },
+            { name: "JavaScript Basics", category: "books", price: 299, rating: 4.5 },
+            { name: "CSS Grid Guide", category: "books", price: 349, rating: 4.7 },
+        ];
+        const grid = document.getElementById("grid");
+        const filterSort = document.getElementById("filterSort");
+        const countText = document.getElementById("countText");
+        function render(list) {
+            grid.innerHTML = "";
+            list.forEach(p => {
+                const card = document.createElement("div");
+                card.className = "card fade-in";
+                card.innerHTML = `
+          <p class="name">${p.name}</p>
+          <p class="meta">Category: ${p.category}</p>
+          <p class="meta">Rating: ${p.rating}</p>
+          <p class="price">₹${p.price}</p>
+        `;
+                grid.appendChild(card);
+            });
+            countText.textContent = `Showing ${list.length} products`;
+        }
+
+        function applyFilterSort() {
+            const value = filterSort.value;
+            let list = [...products];
+            if (value === "electronics" || value === "fashion" || value === "books") {
+                list = list.filter(p => p.category === value);
+            }
+            if (value === "priceLow") {
+                list.sort((a, b) => a.price - b.price);
+            } else if (value === "priceHigh") {
+                list.sort((a, b) => b.price - a.price);
+            } else if (value === "ratingHigh") {
+                list.sort((a, b) => b.rating - a.rating);
+            } else if (value === "nameAZ") {
+                list.sort((a, b) => a.name.localeCompare(b.name));
+            }
+            render(list);
+        }
+        filterSort.addEventListener("change", applyFilterSort);
+        render(products);
+    </script>
+    
+</body>
+</html>
